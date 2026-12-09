@@ -15,6 +15,10 @@ if(file.exists("../_setup.R")){source("../_setup.R")}
 - "A few outsiders and weirdos saw the giant lie at the heart of the economy by doing something the others never thought to do: They looked."
 <!-- - Be willing to consider that fraud-like behavior occurs -->
 
+## Be willing to be frustrated
+
+https://crystalprisonzone.blogspot.com/2021/01/i-tried-to-report-scientific-misconduct.html
+
 ## Do the numbers matter
 
 - As a premise for checking

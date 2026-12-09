@@ -11,11 +11,13 @@ if(file.exists("_setup.R")){source("_setup.R")}
 2. Preparatory readings are to be done before the session they're associated with, as they enable you to understand the slides. 
 3. In-class assessments occur on later weeks. 
 
-So, for example, if we discuss misinterpretations of *p*-values in week 3, you should a) read and understand the "Before class" readings before class and be able to complete the quizzes in the book; and b) this content may be assessed in an in-class assignment from week 3 onward. The timing of the in-class assignments is not disclosed ahead of time - their point is to ensure that you do the readings.
+So, for example, if we discuss misinterpretations of *p*-values in week 3, you should a) read and understand the "Before class" readings before class and be able to complete the quizzes in the book; and b) this content may be assessed in an in-class assessment from week 3 onward. Topics covered in a given week will not be assessed a second time in an in-class assessment (e.g., if granularity methods are assessed in an in-class assessment they will not be assessed again in another in-class assessment). The timing of the in-class assessments is not disclosed ahead of time - their point is to ensure that you do the readings listed below.
 
 ## Weekly topics and readings
 
 If delivered as a semester-long course, we suggest the following lesson plan.
+
+Content below is also used to communicate the current class's topics and required readings.
 
 ### Week 1
 
@@ -27,7 +29,19 @@ If delivered as a semester-long course, we suggest the following lesson plan.
 
 <!-- XXX -->
 
+No class in 2026 Fall semester to due a conference.
+
 ### Week 2
+
+<!-- Before class: -->
+
+<!-- XXX -->
+
+In class:
+
+- 'They looked' slides (on Ilias)
+
+### Week 3
 
 <!-- Before class: -->
 
@@ -37,7 +51,7 @@ In class:
 
 - [Chapter 4: Understanding *p* values](chapters/understanding_p_values.qmd)
 
-### Week 3
+### Week 4
 
 Before class:
 
@@ -48,7 +62,7 @@ In class:
 
 - [Chapter 8: Misinterpretation methods](chapters/misinterpretation_methods.qmd)
 
-### Week 4
+### Week 5
 
 Before class:
 
@@ -61,7 +75,7 @@ In class:
 
 - [Chapter 9: Effect size methods](chapters/effect_size_methods.qmd)
 
-### Week 5
+### Week 6
 
 Before class:
 
@@ -71,9 +85,7 @@ In class:
 
 - [Chapter 11: Recalculation methods](chapters/recalculation_methods.qmd)
 
-Repetition and recalculation methods
-
-### Week 6
+### Week 7
 
 Before class:
 
@@ -83,7 +95,7 @@ In class:
 
 - [Chapter 12: Granularity methods](chapters/granularity_methods.qmd)
 
-### Week 7
+### Week 8
 
 Before class:
 
@@ -96,7 +108,7 @@ In class:
 - [Chapter 13: Bounds methods](chapters/bounds_methods.qmd)
 - [Chapter 14: Combined granularity and bounds methods](chapters/combined_granularity_and_bounds_methods.qmd)
 
-### Week 8
+### Week 9
 
 Before class:
 
@@ -107,67 +119,47 @@ In class:
 - [Chapter 16: Inspecting post-publication notices](chapters/post_publication_notices.qmd)
 - [Chapter 17: Reference and citation methods](chapters/reference_and_citation_methods.qmd)
 
-<!-- Organizing and communicating critique -->
-
-### Week 9
-
-<!-- Before class: -->
-
-<!-- XXX -->
-
-<!-- In class: -->
-
-<!-- Design methods -->
-
 ### Week 10
 
-<!-- Before class: -->
+In class:
 
-<!-- XXX -->
-
-<!-- In class: -->
-
-<!-- Feedback and discussion -->
+- Prerecorded lecture on Granularity methods (on Ilias)
 
 ### Week 11
 
-<!-- Before class: -->
+In class:
 
-<!-- XXX -->
+- Slides on Measurement and Schmeasurement I (on Ilias)
 
-<!-- In class: -->
+After class:
 
-<!-- Measurement methods I -->
+- Flake & Fried (2020) Measurement Schmeasurement: Questionable Measurement Practices and How to Avoid Them. Advances in Methods and Practices in Psychological Science. doi: https://doi.org/10.1177/2515245920952393
 
 ### Week 12
 
-<!-- Before class: -->
+In class:
 
-<!-- XXX -->
-
-<!-- In class: -->
-
-<!-- Measurement methods II -->
+- Slides on Measurement and Schmeasurement II (on Ilias)
 
 ### Week 13
 
-<!-- Before class: -->
+In class:
 
-<!-- XXX -->
+- Slides on Theory methods (on Ilias)
 
-<!-- In class: -->
+After class:
 
-<!-- Theory specification methods -->
+- Anderson (2016) Communication descending. Communication Gazette. doi: https://doi.org/10.1177/1748048516655708
+- Scheel (2022) Why most psychological research findings are not even wrong. Infant and Child Development. doi: https://doi.org/10.1002/icd.2295
 
 ### Week 14
 
-<!-- Before class: -->
+In class:
 
-<!-- XXX -->
+- Slides on Design methods 
 
-<!-- In class: -->
+<!-- After class: -->
 
-<!-- XXX -->
-
+<!-- -  -->
 
 

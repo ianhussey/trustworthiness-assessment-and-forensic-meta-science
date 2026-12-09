@@ -991,7 +991,7 @@ Enter one row per value. Each row needs:
 
 GRIM is reported as **Uninformative** when it could not have failed: once *N* × items averaged reaches 10^*d*^, where *d* is the number of reported decimals, every value is attainable and every mean passes (@sec-grim-uninformative). A row is only uninformative overall if GRIMMER was not run as well, because GRIMMER can still fail for samples where GRIM cannot (@sec-grimmer). Tests that could not be run on a row, because its type is *Not whole numbers, or unsure*, or because no mean or *SD* was given, are reported as **Not run**.
 
-A second table summarises all the GRIM tests together, using {scrutiny}'s `audit()` function. It gives the number of means that are GRIM-testable, that is, for which GRIM could have failed. It gives the empirical inconsistency rate, the share of the tested means that fail GRIM, and the expected inconsistency rate, the average probability that a mean made of random digits would fail GRIM, given its sample size, items averaged, and number of decimals (@sec-grim-pass-rates). The last row is the ratio of the two. A ratio well below 1 is what we expect from accurately reported values, which fail less often than random ones. A ratio near or above 1 means the means fail about as often as random numbers would, or more often. Both rates include every tested mean, including those for which GRIM is uninformative, which count as consistent and have an expected rate of zero.
+A second table summarises all the GRIM tests together, using {scrutiny}'s `audit()` function. It gives the number of means that are GRIM-testable, that is, for which GRIM could have failed. It gives the empirical inconsistency rate, the share of the tested means that fail GRIM, and the expected inconsistency rate, the average probability that a mean made of random digits would fail GRIM, given its sample size, items averaged, number of decimals, and the rounding setting (@sec-grim-pass-rates). The last row is the ratio of the two. A ratio well below 1 is what we expect from accurately reported values, which fail less often than random ones. A ratio near or above 1 means the means fail about as often as random numbers would, or more often. Both rates include every tested mean, including those for which GRIM is uninformative, which count as consistent and have an expected rate of zero.
 
 Rows can also be pasted from a spreadsheet: copy a block of cells and paste it into the cell where the block should start. The **Examples** button loads the examples used in this chapter, and the rounding setting chooses which rounding practices are allowed for (@nte-grim-rounding). Rows that fail are a reason to check the extraction and the assumptions in @tbl-grim-assumptions, not a finding in themselves.
 
@@ -1115,8 +1115,10 @@ viewof gaInput = {
 
 // webR, a version of R compiled to WebAssembly, is only downloaded and started the first time the app is run. the
 // webR version is pinned, as in the apps in the recalculation chapter, so that the versions of R and of scrutiny do not
-// change unnoticed
+// change unnoticed. the webR repository does not have scrutiny 1.0.0 yet, so it is installed from r-universe, which builds
+// it for webR, and its dependencies from the webR repository
 gaWebrVersion = "0.6.0"
+gaRepos = ["https://lhdjung.r-universe.dev", "https://repo.r-wasm.org"]
 
 gaSession = {
   let session = null
@@ -1124,7 +1126,7 @@ gaSession = {
     const {WebR} = await import(`https://webr.r-wasm.org/v${gaWebrVersion}/webr.mjs`)
     const webR = new WebR()
     await webR.init()
-    await webR.installPackages(["scrutiny"], {quiet: true})
+    await webR.installPackages(["scrutiny"], {repos: gaRepos, quiet: true})
     await webR.evalRVoid(`suppressPackageStartupMessages({library(scrutiny); library(tibble)})`)
     return {webR, rVersion: await webR.evalRString("R.version.string"), version: await webR.evalRString(`as.character(packageVersion("scrutiny"))`)}
   }
@@ -1171,29 +1173,36 @@ async function gaRun(rows, rounding, roundingName) {
     const shelter = await new webR.Shelter()
     try {
       // the values are passed to R as vectors, never pasted into the code. the means and SDs are passed as text, so that
-      // their decimals are kept. scrutiny 1.0.0 takes numbers and the number of decimals instead, so both are supported
+      // the number of decimals can be read from them
       const res = await shelter.evalR(`
-        new_api <- "digits_x" %in% names(formals(grim_map))
         dp <- function(s) if (grepl(".", s, fixed = TRUE)) nchar(sub("^[^.]*[.]", "", s)) else 0L
         one <- function(i) {
           xi <- x[i]; sdi <- sd[i]; ni <- n[i]; ki <- items[i]; pc <- percent[i]
-          g <- suppressMessages(suppressWarnings(if (new_api)
-            grim_map(tibble(x = as.numeric(xi), n = ni), digits_x = dp(xi), items = ki, percent = pc, rounding = rounding) else
-            grim_map(tibble(x = xi, n = ni), items = ki, percent = pc, rounding = rounding)))
-          out <- data.frame(grim = g$consistency, probability = g$probability, grimmer = NA, reason = "")
+          g <- suppressMessages(suppressWarnings(
+            grim_map(tibble(x = as.numeric(xi), n = ni), digits_x = dp(xi), items_averaged = ki, data_type = "integer",
+                     x_meaning = if (pc) "percentage" else "mean", rounding = rounding)))
+          out <- data.frame(grim = g$consistency, exp_incon = g$exp_incon, grimmer = NA, reason = "")
           if (nzchar(sdi) && !pc) {
-            m <- suppressMessages(suppressWarnings(if (new_api)
-              grimmer_map(tibble(x = as.numeric(xi), sd = as.numeric(sdi), n = ni), digits_x = dp(xi), digits_sd = dp(sdi), items = ki, rounding = rounding, show_reason = TRUE) else
-              grimmer_map(tibble(x = xi, sd = sdi, n = ni), items = ki, rounding = rounding, show_reason = TRUE)))
+            m <- suppressMessages(suppressWarnings(
+              grimmer_map(tibble(x = as.numeric(xi), sd = as.numeric(sdi), n = ni), digits_x = dp(xi), digits_sd = dp(sdi),
+                          items_averaged = ki, data_type = "integer", rounding = rounding)))
             out$grimmer <- m$consistency
             out$reason <- m$reason
           }
-          list(out = out, grim = g)
+          list(out = out, grim = g, percent = pc)
         }
         res <- lapply(seq_along(x), one)
         # audit() summarises all the GRIM results together. the rows were run one at a time, because each can have its
-        # own number of items and type, so their grim_map() results are first combined into one
-        assign(".ga_audit", as.data.frame(audit(dplyr::bind_rows(lapply(res, function(r) r$grim)))), envir = globalenv())
+        # own number of items and decimals, so their grim_map() results are first combined. scrutiny does not combine
+        # means with percentages, so each kind is audited separately and the two summaries are pooled
+        audits <- lapply(split(res, vapply(res, function(r) r$percent, logical(1))), function(group)
+          as.data.frame(audit(dplyr::bind_rows(lapply(group, function(r) r$grim)))))
+        a <- do.call(rbind, audits)
+        pooled <- data.frame(all_cases = sum(a$all_cases), testable_cases = sum(a$testable_cases), incon_cases = sum(a$incon_cases))
+        pooled$emp_incon <- pooled$incon_cases / pooled$all_cases
+        pooled$exp_incon <- sum(a$exp_incon * a$all_cases) / pooled$all_cases
+        pooled$ratio <- pooled$emp_incon / pooled$exp_incon
+        assign(".ga_audit", pooled, envir = globalenv())
         do.call(rbind, lapply(res, function(r) r$out))
       `, {env: {x: valid.map(r => r.x), sd: valid.map(r => r.sd), n: valid.map(r => r.n), items: valid.map(r => r.items), percent: valid.map(r => r.percent), rounding}})
       const out = await res.toD3()
@@ -1213,9 +1222,9 @@ function gaVerdicts(r) {
   // rows of the wrong type or without a mean are not run. rows with values the tests cannot use say why instead
   if (!r.valid) return r.notRun ? {grimResult: "Not run", grimmerResult: "Not run", verdict: "Not tested", kind: "na"}
     : {grimResult: "", grimmerResult: "", verdict: "Not tested", kind: "na"}
-  // probability is the share of values that would fail GRIM at this sample size. when it is 0, the test cannot fail, and a
-  // pass says nothing
-  const uninformative = r.grim && r.probability === 0
+  // exp_incon is the share of values that would fail GRIM at this sample size, under the chosen rounding. when it is 0,
+  // the test cannot fail, and a pass says nothing
+  const uninformative = r.grim && r.exp_incon === 0
   const grimResult = uninformative ? "Uninformative" : r.grim ? "Consistent" : "Inconsistent"
   const grimmerResult = r.sd === "" ? "Not run"
     : r.percent ? "Does not apply to percentages"
@@ -1255,14 +1264,13 @@ function gaResults(run) {
 }
 
 function gaAuditTable(a) {
-  // the summary of all the GRIM results from scrutiny's audit(): testable_cases, incons_rate, mean_grim_prob, and
-  // incons_to_prob
+  // the summary of all the GRIM results from scrutiny's audit(): testable_cases, emp_incon, exp_incon, and ratio
   const pct = v => Number.isFinite(v) ? `${(100 * v).toFixed(1)}%` : "–"
   const rows = [
     ["GRIM-testable means", `${a.testable_cases} of ${a.all_cases}`],
-    ["Empirical inconsistency rate", `${pct(a.incons_rate)} (${a.incons_cases} of ${a.all_cases})`],
-    ["Expected inconsistency rate", pct(a.mean_grim_prob)],
-    ["Ratio of empirical to expected rate", Number.isFinite(a.incons_to_prob) ? a.incons_to_prob.toFixed(2) : "–"]
+    ["Empirical inconsistency rate", `${pct(a.emp_incon)} (${a.incon_cases} of ${a.all_cases})`],
+    ["Expected inconsistency rate", pct(a.exp_incon)],
+    ["Ratio of empirical to expected rate", Number.isFinite(a.ratio) ? a.ratio.toFixed(2) : "–"]
   ]
   return html`<div>
     <div class="table-responsive"><table class="table table-sm ga-audit">
@@ -1276,9 +1284,9 @@ function gaDownloadButton(run) {
   // a button that saves the inputs, scrutiny's output, and the versions used as a CSV file, one row per row of the grid
   // that was not empty, named after the local date and time of the run, e.g. grim_grimmer_results_2026-10-27_14-05-09.csv
   const {rows, rounding, runAt, scrutinyVersion, rVersion} = run
-  const columns = ["row", "label", "type", "x", "sd", "n", "items", "grim", "grim_fail_probability", "grim_result", "grimmer", "grimmer_result", "verdict", "problem",
+  const columns = ["row", "label", "type", "x", "sd", "n", "items", "grim", "grim_exp_incon", "grim_result", "grimmer", "grimmer_result", "verdict", "problem",
     "rounding", "scrutiny_version", "r_version", "webr_version", "run_at"]
-  const records = rows.map(r => ({...r, grim: r.valid ? r.grim : "", grim_fail_probability: r.valid ? r.probability : "", grim_result: r.grimResult,
+  const records = rows.map(r => ({...r, grim: r.valid ? r.grim : "", grim_exp_incon: r.valid ? r.exp_incon : "", grim_result: r.grimResult,
     grimmer: r.valid && r.grimmer !== null ? r.grimmer : "", grimmer_result: r.grimmerResult, problem: r.problem ?? "",
     n: Number.isFinite(r.n) ? r.n : "", rounding, scrutiny_version: scrutinyVersion, r_version: rVersion, webr_version: gaWebrVersion, run_at: runAt.toISOString()}))
   const cell = x => {
